@@ -7,8 +7,10 @@ telemetría capturadas y su posterior exportación a formatos estándar.
 """
 
 import sqlite3
+from core.logger import log
 import os
 import csv
+import threading
 from datetime import datetime
 from core.env import CARPETA_SEGURA
 
@@ -36,19 +38,28 @@ class TelemetryDB:
         """
         os.makedirs(CARPETA_SEGURA, exist_ok=True)
 
-        if os.path.exists(DB_NAME):
-            try:
-                os.remove(DB_NAME)
-            except Exception as e:
-                print(f"[DEBUG] No se pudo borrar la DB temporal: {e}")
+        # Borramos la base de datos temporal y sus archivos de registro (WAL/SHM) para evitar corruption (disk I/O error)
+        for ext in ["", "-wal", "-shm"]:
+            filepath = DB_NAME + ext
+            if os.path.exists(filepath):
+                try:
+                    os.remove(filepath)
+                except Exception as e:
+                    log.error(f"No se pudo borrar {filepath}: {e}")
 
         # Conexión con la DB
         self.conn = sqlite3.connect(DB_NAME, check_same_thread=False)
         self.cursor = self.conn.cursor()
+        self.cursor.execute("PRAGMA journal_mode=WAL;")
 
         # conexión con DB persistente y cifrado
         self.conn_hist = sqlite3.connect(DB_HISTORY_NAME, check_same_thread=False)
         self.cursor_hist = self.conn_hist.cursor()
+        self.cursor_hist.execute("PRAGMA journal_mode=WAL;")
+        self.cursor_hist.execute("PRAGMA key = 'UAMOTORS_gotera'")
+
+        # lock para evitar ace conditions entre hilos
+        self.lock = threading.RLock()
         self.cursor_hist.execute("PRAGMA key = 'UAMOTORS_gotera'")
 
         # lote de datos temporales
@@ -68,16 +79,15 @@ class TelemetryDB:
         CREATE TABLE telemetry_data (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             Time REAL, G REAL, Steer REAL, Accel REAL, Brake REAL,
-            FL REAL, FR REAL, RL REAL, RR REAL,
-            TFI REAL, TFD REAL, TTI REAL, TTD REAL
+            FL REAL, FR REAL, RL REAL, RR REAL
         )
         """
         self.cursor.execute(query_base)
 
         # tabla historial
         query_history = query_base.replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS")
-        query_history = query_base.replace("id INTEGER", "id INTEGER", 1).replace(
-            "TTD REAL", "TTD REAL, session_id TEXT"
+        query_history = query_history.replace("id INTEGER", "id INTEGER", 1).replace(
+            "RR REAL", "RR REAL, session_id TEXT"
         )
 
         try:
@@ -114,42 +124,40 @@ class TelemetryDB:
             round(float(d.get("fi", 0.0)), 4),
             round(float(d.get("fd", 0.0)), 4),
             round(float(d.get("ti", 0.0)), 4),
-            round(float(d.get("td", 0.0)), 4),
-            round(float(d.get("tfi", 0.0)), 4),
-            round(float(d.get("tfd", 0.0)), 4),
-            round(float(d.get("tti", 0.0)), 4),
-            round(float(d.get("ttd", 0.0)), 4),
+            round(float(d.get("td", 0.0)), 4)
+            # round(float(d.get("tfi", 0.0)), 4),
+            # round(float(d.get("tfd", 0.0)), 4),
+            # round(float(d.get("tti", 0.0)), 4),
+            # round(float(d.get("ttd", 0.0)), 4),
             # float(d.get("pfi", 0.0)),
             # float(d.get("pfd", 0.0)),
             # float(d.get("pti", 0.0)),
             # float(d.get("ptd", 0.0)),
         )
-        self.batch_data.append(row)
+        
+        with self.lock:
+            self.batch_data.append(row)
 
-        if len(self.batch_data) >= BATCH_SIZE:
-            self.commit_batch()
+            if len(self.batch_data) >= BATCH_SIZE:
+                self.commit_batch()
 
     def commit_batch(self):
         """
         Realiza la inserción masiva de los datos encolados en la base de datos.
-
-        Utiliza executemany para optimizar el rendimiento de escritura y
-        limpia el búfer temporal tras confirmar la transacción.
         """
+        with self.lock:
+            if not self.batch_data:
+                return
 
-        if not self.batch_data:
-            return
-
-        query = """
-        INSERT INTO telemetry_data (
-            Time, G, Steer, Accel, Brake, 
-            FL, FR, RL, RR, 
-            TFI, TFD, TTI, TTD
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """
-        self.cursor.executemany(query, self.batch_data)
-        self.conn.commit()
-        self.batch_data.clear()
+            query = """
+            INSERT INTO telemetry_data (
+                Time, G, Steer, Accel, Brake, 
+                FL, FR, RL, RR
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """
+            self.cursor.executemany(query, self.batch_data)
+            self.conn.commit()
+            self.batch_data.clear()
 
     def save_to_history(self, session_name):
         self.commit_batch()
@@ -164,8 +172,8 @@ class TelemetryDB:
 
         query_hist = """
         INSERT INTO telemetry_data (
-            Time, G, Steer, Accel, Brake, FL, FR, RL, RR, TFI, TFD, TTI, TTD, session_id
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            Time, G, Steer, Accel, Brake, FL, FR, RL, RR, session_id
+        ) VALUES (?,?,?,?,?,?,?,?,?,?)
         """
         self.cursor_hist.executemany(query_hist, history_rows)
         self.conn_hist.commit()
@@ -185,7 +193,7 @@ class TelemetryDB:
 
         self.commit_batch()
         self.cursor.execute(
-            "SELECT Time, G, Steer, Accel, Brake, FL, FR, RL, RR, TFI, TFD, TTI, TTD FROM telemetry_data ORDER BY id ASC"
+            "SELECT Time, G, Steer, Accel, Brake, FL, FR, RL, RR FROM telemetry_data ORDER BY id ASC"
         )
         registros = self.cursor.fetchall()
 
@@ -198,11 +206,7 @@ class TelemetryDB:
             "FL",
             "FR",
             "RL",
-            "RR",
-            "TFI",
-            "TFD",
-            "TTI",
-            "TTD",
+            "RR"
         ]
 
         # creación del archivo .csv

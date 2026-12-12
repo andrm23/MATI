@@ -30,6 +30,7 @@
   border: 1px solid var(--border-main);   
   border-radius: var(--radius-std);
   transition: all 0.2s ease;
+  box-sizing: border-box;
 }
 
 .tab-button:hover {
@@ -45,21 +46,26 @@
 }
 
 .tab-button.active {
-  background: var(--color-tab);
-  color: #a0a0a0;
-  border-color: var(--color-tab);
+  background: var(--color-tab) !important;
+  color: #ffffff;
+  border: 1.5px solid var(--color-tab) !important;
+  box-sizing: border-box;
   font-weight: bold;
+}
+
+.tab-button.active .menu-icon {
+  filter: invert(1) !important;
 }
 
 .tab-button.active:hover {
   background-color: var(--color-tab) !important; 
-  border-color: var(--track-bg) !important;      
-  box-shadow: 0 0 12px rgba(0, 71, 171, 0.6);
+  border-color: var(--color-tab) !important;      
+  box-sizing: border-box;
   cursor: pointer;
 }
 
 .tab-button.active:hover .menu-icon {
-  filter: brightness(2) !important; 
+  filter: invert(1) !important; 
 }
 
 #btnRec {
@@ -112,13 +118,13 @@
 }
 
 #btn-clear:hover {
-  background: rgba(255, 122, 0, 0.15) !important;
-  border-color: #ff7a00 !important;
-  box-shadow: 0 0 10px rgba(255, 122, 0, 0.3);
+  background: rgba(255, 51, 51, 0.15) !important;
+  border-color: var(--color-neg) !important;
+  box-shadow: 0 0 10px rgba(255, 51, 51, 0.2);
 }
 
 #btn-clear:hover .menu-icon {
-  filter: invert(53%) sepia(91%) saturate(2852%) hue-rotate(3deg) brightness(103%) contrast(106%) !important;
+  filter: invert(30%) sepia(100%) saturate(5000%) hue-rotate(350deg) brightness(100%) contrast(110%) !important;
 }
 
 .btn-rec { 
@@ -148,7 +154,7 @@
 
 .modal-content {
   font-family: 'Roboto Mono';
-  background: #fff;
+  background: #f0f0f0;
   padding: 30px;
   border: 1px solid var(--border-main);
   border-radius: var(--radius-round);
@@ -162,6 +168,10 @@
   color: #fff;
   max-width: 450px;
   padding: 25px;
+}
+
+#modalInfo img {
+  mix-blend-mode: multiply;
 }
 
 #modalHistory select:focus,
@@ -196,8 +206,8 @@
 }
 
 #csvModal > div {
-    background: #FFFFFF !important;
-    color: #1a1a1a !important;
+    background: #f0f0f0 !important;
+    color: #111 !important;
     border-radius: 12px !important; 
     font-family: 'Roboto', sans-serif !important;
     box-shadow: 0 10px 40px rgba(0,0,0,0.4) !important;
@@ -288,9 +298,21 @@
 #historySlider {
     -webkit-appearance: none; 
     appearance: none;    
-    background: var(--border-main);
+    width: 100%;
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    height: 14px;
+    cursor: pointer;
+    outline: none;
+}
+
+#historySlider::-webkit-slider-runnable-track {
+    width: 100%;
     height: 4px;
-    border-radius: var(--radius-round);
+    background: linear-gradient(to right, var(--color-tab) var(--slider-progress, 0%), #333 var(--slider-progress, 0%));
+    border-radius: 5px;
 }
 
 #historySlider::-webkit-slider-thumb {
@@ -301,8 +323,19 @@
     border-radius: 50%;
     background: var(--color-tab); 
     cursor: pointer;
-    border: 2px solid #fff; 
+    border: 1px solid #666; 
     box-shadow: 0 0 5px rgba(0,0,0,0.5);
+    margin-top: -5px; 
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+#historySlider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+#historySlider:active::-webkit-slider-thumb {
+    transform: scale(1.3);
+    box-shadow: 0 0 8px var(--color-tab);
 }
 
 .app-branding {
@@ -341,20 +374,19 @@
   background: #1a1a1a;
   color: #888;
   border: 1px solid var(--border-main); 
-  padding: 4px 2px;
+  padding: 2px 4px;
   border-radius: var(--radius-std);
   font-family: 'Roboto Mono', monospace;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   text-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
   cursor: pointer;
   transition: all 0.2s ease;
-  min-width: 58px;
+  min-width: 42px;
 }
 
 .metric-btn:hover {
   opacity: 1;
   border-color: var(--color-tab) !important;
-  box-shadow: 0 0 8px var(--color-tab);
   color: #eee;
 }
 
@@ -388,4 +420,116 @@
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 5px rgba(255, 26, 125, 0.6));
   padding-left: 1px; 
+}
+
+/* Custom Tooltips */
+[data-tooltip] {
+  position: relative;
+}
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: 110%; 
+  left: 50%;
+  transform: translateX(-50%) translateY(5px);
+  background: rgba(20, 20, 20, 0.95);
+  color: #A0A0A0; 
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-family: 'Roboto Mono', monospace;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+  z-index: 1000;
+  border: 1px solid #333;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+[data-tooltip]:hover::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Menu Divider */
+.menu-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-bright, #444);
+  margin: 0 5px;
+}
+
+/* Empty State (Disconnected) */
+.disconnected-state .unit-val,
+.disconnected-state .pedal-val-text,
+.disconnected-state .rpm-value,
+.disconnected-state .steering-val,
+.disconnected-state .number {
+  opacity: 0.15;
+}
+.disconnected-state .capsule-track,
+.disconnected-state .pedal-track,
+.disconnected-state #steering-wheel svg,
+.disconnected-state #gPlot {
+  opacity: 0.08;
+}
+.disconnected-state .chartWrap {
+  opacity: 0.05;
+}
+.unit-val, .pedal-val-text, .rpm-value, .steering-val, .number,
+.capsule-track, .pedal-track, #steering-wheel svg, #gPlot, .chartWrap {
+  transition: opacity 0.5s ease;
+}
+/* --- Indicador de Estado (Pill) --- */
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 20px;
+  background-color: #333;
+  border: 1px solid var(--border-main);
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: bold;
+  user-select: none;
+  transition: all 0.3s ease;
+  height: 36px;
+  box-sizing: border-box;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.status-live {
+  color: var(--color-pos);
+}
+
+.status-demo {
+  color: #ffaa00;
+}
+
+.status-history {
+  color: var(--color-tab);
+}
+
+.status-disconnected {
+  color: #888;
+}
+
+.status-live .status-dot,
+.status-demo .status-dot {
+  animation: pulse-dot 2s infinite ease-in-out;
+}
+
+@keyframes pulse-dot {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+  100% { opacity: 1; }
 }

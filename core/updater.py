@@ -1,4 +1,5 @@
 import urllib.request
+from core.logger import log
 import json
 import ssl
 import os
@@ -17,8 +18,8 @@ def get_app_version():
 
     posibles_rutas = [
         os.path.join(base_path, "version.txt"),
-        os.path.join(base_path, "..", "version.txt"),
-        os.path.join(os.getcwd(), "version.txt"),
+        os.path.join(base_path, "core", "version.txt"),
+        os.path.join(os.getcwd(), "core", "version.txt"),
     ]
 
     for ruta in posibles_rutas:
@@ -29,7 +30,7 @@ def get_app_version():
             except Exception:
                 continue
 
-    return "1.4.2"
+    return "1.5.0"
 
 
 ACTUAL_VERSION = get_app_version()
@@ -44,9 +45,7 @@ def check_update():
 
     try:
         #  PARCHE SSL
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        ctx = ssl._create_unverified_context()
 
         req = urllib.request.Request(url, headers={"User-Agent": "MATI-Updater"})
 
@@ -56,19 +55,19 @@ def check_update():
         latest_version_tag = data.get("tag_name", "")
 
         # INFO para consola
-        print(f"[*] INFO: GitHub dice que la última versión es: '{latest_version_tag}'")
+        log.info(f"La última versión en GitHub es: '{latest_version_tag}'")
 
         latest_version = latest_version_tag.replace("v", "").strip(" .")
 
         if not latest_version:
-            print("Advertencia: El tag llegó vacío.")
+            log.warning("Advertencia: El tag llegó vacío.")
             return None
 
         try:
             version_github = tuple(map(int, latest_version.split(".")))
             version_local = tuple(map(int, ACTUAL_VERSION.split(".")))
         except ValueError:
-            print(f"Error matemático: El tag '{latest_version_tag}' no es válido.")
+            log.error(f"Error matemático: El tag '{latest_version_tag}' no es válido.")
             return None
 
         changelog = data.get("body", "Mejoras de rendimiento y telemetría.")
@@ -79,10 +78,10 @@ def check_update():
             return (True, datos_reales)
 
     except urllib.error.HTTPError as e:
-        print(f"[*] ERROR: GitHub respondió con código {e.code}")
+        log.error(f"GitHub respondió con código {e.code}")
     except urllib.error.URLError as e:
-        print(f"[*] INFO: Sin conexión a internet o DNS fallido. Modo offline activo.")
+        log.info("Sin conexión a internet o DNS fallido. Modo offline activo.")
     except Exception as e:
-        print(f"[*] ERROR inesperado en updater: {e}")
+        log.error(f"Error inesperado en updater: {e}")
 
     return None

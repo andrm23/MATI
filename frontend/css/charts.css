@@ -7,7 +7,7 @@
   font-weight: 600;
 }
 
-.sensors-grid > div {
+.sensors-grid>div {
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -19,19 +19,23 @@
   color: var(--text-muted);
   text-transform: uppercase;
   text-align: center;
+  letter-spacing: 1px;
   margin-bottom: 10px;
 }
 
 .sensor-row {
   display: flex;
   justify-content: space-around;
-  align-items: center;
+  flex: 1;
+  padding: 10px 0;
+  /* align-items: center; */
 }
 
 .sensor-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   width: 60px;
 }
 
@@ -39,6 +43,7 @@
   font-size: 0.65rem;
   color: var(--text-muted);
   margin-bottom: 2px;
+  letter-spacing: 0.5px;
   font-weight: bold;
 }
 
@@ -47,8 +52,7 @@
   position: absolute;
   bottom: 0;
   background: var(--bg-hover);
-  transition: all 0.08s;
-  border-radius: var(--radius-std);
+  border-radius: 1px;
   height: 0%;
 }
 
@@ -56,7 +60,7 @@
 .pedal-val-text {
   font-size: 0.9rem;
   font-family: "Roboto Mono";
-  color: #fff;
+  color: #090909;
   margin-top: 5px;
   width: 60px;
   text-align: center;
@@ -65,35 +69,65 @@
 
 .rpm-value {
   font-family: "Roboto Mono";
-  font-size: 1.1rem;
+  font-size: 1.6rem;
   font-weight: bold;
-  color: #fff;
+  color: #090909;
+}
+
+[data-theme="dark"]{
+  .rpm-value {
+    font-family: "Roboto Mono";
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: #fff;
+  }
+
+.unit-val,
+.pedal-val-text {
+    font-size: 0.9rem;
+    font-family: "Roboto Mono";
+    color: #fff;
+    margin-top: 5px;
+    width: 60px;
+    text-align: center;
+    display: inline-block;
+  }
+
+  .g-value-display .number {
+    font-size: 4rem;
+    font-weight: 700;
+    color: #fff;
+  }
 }
 
 .pedals-container {
   display: flex;
   justify-content: center;
   gap: 80px;
+  flex: 1;
+  padding: 10px 0;
 }
 
 .pedal-group {
   display: flex;
   flex-direction: column;
   align-items: center;
+  height: 100%;
+  border: 1px black;
 }
 
 .pedal-fill {
   width: 100%;
   bottom: 0;
   position: absolute;
-  border-radius: var(--radius-std);
+  border-radius: 1px;
   height: 0%;
 }
 
 .metric-controls {
   display: flex;
-  flex-wrap: wrap; 
-  gap: 8px 12px;  
+  flex-wrap: wrap;
+  gap: 4px 6px;
   padding: 5px 0;
   max-width: 100%;
 }
@@ -112,28 +146,29 @@
 .metric-btn {
   background: #1a1a1a;
   color: #888;
-  border: 1px solid var(--border-main); 
-  padding: 4px 2px;
+  border: 1px solid var(--border-main);
+  padding: 2px 4px;
   border-radius: var(--radius-std);
   font-family: 'Roboto Mono', monospace;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   text-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
   cursor: pointer;
   transition: all 0.2s ease;
-  min-width: 58px;
+  min-width: 42px;
 }
 
 .metric-btn:hover {
   opacity: 1;
-  border-color: var(--color-tab) !important;
-  box-shadow: 0 0 8px var(--color-tab);
-  color: #eee;
+  border-color: var(--btn-color) !important;
+  color: var(--btn-color);
 }
 
 .metric-btn.active {
-  color: #fff;
+  color: var(--btn-color) !important;
+  border-color: var(--btn-color) !important;
   font-weight: bold;
   opacity: 1;
+  background: #111 !important;
 }
 
 .g-value-display {
@@ -146,7 +181,7 @@
 .g-value-display .number {
   font-size: 4rem;
   font-weight: 700;
-  color: #fff;
+  color: #090909;
 }
 
 .g-value-display .unit {
@@ -166,15 +201,15 @@
   font-family: "Roboto Mono", monospace;
   margin-top: 33px;
   font-size: 1rem;
-  font-width: bold;
+  font-weight: bold;
 }
 
 .sensors-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr); 
-  gap: 15px;          
-  width: 100%;         
-  flex: 2;            
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  width: 100%;
+  flex: 2;
   min-height: 0;
   margin-top: 20px;
 }
@@ -192,8 +227,8 @@
 }
 
 .capsule-track {
-  width: 28px;
-  height: 100px;
+  width: 34px;
+  flex: 1;
   background: var(--track-bg);
   border-radius: 1px;
   position: relative;
@@ -210,22 +245,23 @@
 
 .pedal-track {
   width: 30px;
-  height: 80px;
+  flex: 1;
   background: var(--track-bg);
-  border-radius: var(--radius-std);
+  border-radius: 1px;
   position: relative;
   overflow: hidden;
+  border: 1px solid var(--border-muted);
 }
 
 .charts-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
-  gap: 12px; 
-  flex: 1;  
+  gap: 3px;
+  flex: 1;
   min-height: 0;
   width: 100%;
-  height: 100%; 
+  height: 100%;
   box-sizing: border-box;
 }
 

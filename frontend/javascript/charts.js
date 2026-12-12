@@ -34,13 +34,14 @@ function draw(x, y) {
   ctx.clearRect(0, 0, w, h);
 
   // Dibujo de ejes y círculos de referencia (1G, 2G, 3G)
-  ctx.strokeStyle = "#333";
+  ctx.strokeStyle = "#1c1c1c"; // "#333";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
   ctx.moveTo(0, cy); ctx.lineTo(w, cy);
   ctx.stroke();
 
+  /*numeros indicadores G*/
   ctx.fillStyle = "#444";
   ctx.font = "12px Roboto Mono";
   for (let i = 1; i <= 3; i++) {
@@ -59,7 +60,7 @@ function draw(x, y) {
   // Renderizado de la estela
   if (trail.length > 1) {
     ctx.beginPath();
-    ctx.strokeStyle = "rgba(0,170,255,0.6)";
+    ctx.strokeStyle = "rgb(0, 170, 255)"; //"rgba(0,170,255,0.6)"
     ctx.lineWidth = 5;
     ctx.moveTo(trail[0].x, trail[0].y);
     for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
@@ -68,10 +69,9 @@ function draw(x, y) {
 
   // Punto indicador de posición actual
   ctx.beginPath();
-  ctx.shadowBlur = 100;
+  ctx.fillStyle = "#1c1c1c"; //"#f0f0f0
   ctx.arc(sx, sy, 8, 0, Math.PI * 2);
   ctx.fill();
-  ctx.shadowBlur = 0;
 }
 
 /**
@@ -92,18 +92,42 @@ function chartOptions() {
     scales: {
       x: {
         type: "linear",
-        title: { 
-          display: true, 
-          text: "TIEMPO ᴍᴍ:ss",
-          color: "#d0d0d0" 
+        afterBuildTicks: function (scale) {
+          const min = scale.min;
+          const max = scale.max;
+          const range = max - min;
+          if (range <= 0) return;
+
+          let dataRange = range;
+          if (typeof isHistoryMode !== 'undefined' && !isHistoryMode) {
+            dataRange = range / 1.025;
+          }
+
+          let numTicks = 6;
+          if (dataRange <= 15) numTicks = 5;
+
+          const step = dataRange / numTicks;
+
+          scale.ticks = [];
+          for (let i = 0; i <= numTicks; i++) {
+            scale.ticks.push({ value: min + i * step });
+          }
         },
-        ticks: { 
+        title: {
+          display: true,
+          text: "TIEMPO ᴍᴍ:ss",
+          color: "#d0d0d0"
+        },
+        ticks: {
           color: "#adadad",
-          callback: function(value) {
-            return formatTelemetryTime(value);
+          callback: function (value) {
+            if (typeof formatTelemetryTime === 'function') {
+              return formatTelemetryTime(value);
+            }
+            return value;
           },
           font: {
-            family: "'Roboto Mono', monospace", 
+            family: "'Roboto Mono', monospace",
             size: 10
           }
         },
@@ -116,10 +140,63 @@ function chartOptions() {
       },
     },
     plugins: {
-      legend: { display: false }
-      // Hemos eliminado la configuración de zoom para cederle el control absoluto al slider nativo
+      legend: { display: false },
+      zoom: {
+        limits: {
+          x: {
+            min: 0, // No permitir scrollear a tiempo negativo
+            minRange: 10, // Mínimo 10 segundos de zoom in (para evitar etiquetas sin decimales repetidas)
+            maxRange: 60 // Máximo 60 segundos (1 minuto) de zoom out
+          }
+        },
+        pan: {
+          enabled: true,
+          mode: 'x',
+          onPan: syncCharts
+        },
+        zoom: {
+          wheel: { enabled: true },
+          pinch: { enabled: true },
+          mode: 'x',
+          onZoom: syncCharts
+        }
+      }
     }
   };
+}
+
+/**
+ * Sincroniza todas las gráficas y el slider con la ventana de zoom actual.
+ * Llamada automáticamente por los eventos onZoom y onPan de Chart.js.
+ */
+function syncCharts({ chart }) {
+  const min = chart.scales.x.min;
+  const max = chart.scales.x.max;
+
+  charts.forEach(c => {
+    if (c !== chart) {
+      c.options.scales.x.min = min;
+      c.options.scales.x.max = max;
+      c.update('none');
+    }
+  });
+
+  const slider = document.getElementById('historySlider');
+  const timeLabel = document.getElementById('timeline-val');
+  if (slider && slider.parentElement.style.display !== 'none') {
+    const windowSize = max - min;
+    const absMax = chart.options.plugins.zoom.limits.x.max;
+    if (absMax !== undefined) {
+      slider.max = Math.max(0, absMax - windowSize);
+    }
+    slider.value = min;
+    const percent = (slider.max > 0) ? (slider.value / slider.max) * 100 : 0;
+    slider.style.setProperty('--slider-progress', `${percent}%`);
+
+    if (typeof formatTelemetryTime === 'function') {
+      timeLabel.innerText = `${formatTelemetryTime(min)} - ${formatTelemetryTime(max)}`;
+    }
+  }
 }
 
 // Inicialización de las 4 gráficas del dashboard
@@ -128,6 +205,30 @@ const charts = [1, 2, 3, 4].map((n) => new Chart(document.getElementById(`teleme
   data: { datasets: [] },
   options: chartOptions(),
 }));
+
+// Añadir evento para restablecer el zoom con doble clic
+charts.forEach(chart => {
+  if (chart.canvas) {
+    chart.canvas.addEventListener('dblclick', () => {
+      if (typeof isHistoryMode !== 'undefined' && isHistoryMode) {
+        // En historial: mantener el punto de inicio actual pero reiniciar la ventana a 60s
+        let currentMin = chart.options.scales.x.min || 0;
+        let newMax = currentMin + 60;
+        charts.forEach(c => {
+          c.resetZoom('none');
+          c.options.scales.x.min = currentMin;
+          c.options.scales.x.max = newMax;
+          c.update('none');
+        });
+        const slider = document.getElementById('historySlider');
+        if (slider) slider.dispatchEvent(new Event('input'));
+      } else {
+        // En tiempo real: simplemente reiniciar el zoom para que el auto-scroll retome el control
+        charts.forEach(c => c.resetZoom());
+      }
+    });
+  }
+});
 
 /**
  * Construye los objetos de datos para Chart.js basados en las métricas seleccionadas.
@@ -175,31 +276,96 @@ function addTelemetrySample(d, timeSeconds) {
   if (telemetrySeries.length > 2800) telemetrySeries.shift();
 
   charts.forEach((chart, idx) => {
-      if (!chart) return;
+    if (!chart) return;
 
-      if (chart.data.datasets && chart.data.datasets.length > 0) {
-          chart.data.datasets.forEach((dataset) => {
-            const key = dataset.metricKey;
-            if (key && d[key] !== undefined) {
-              dataset.data.push({ x: timeSeconds, y: d[key] });
-              if (dataset.data.length > 2800) dataset.data.shift(); 
-            }
-          });
+    if (chart.data.datasets && chart.data.datasets.length > 0) {
+      chart.data.datasets.forEach((dataset) => {
+        const key = dataset.metricKey;
+        if (key && d[key] !== undefined) {
+          dataset.data.push({ x: timeSeconds, y: d[key] });
+          if (dataset.data.length > 2800) dataset.data.shift();
+        }
+      });
+    }
+
+    let defaultWindow = 60;
+    if (timeSeconds < 60) {
+      defaultWindow = Math.max(15, timeSeconds);
+    }
+
+    let windowSize = defaultWindow;
+    if (chart.isZoomedOrPanned && chart.isZoomedOrPanned()) {
+      if (chart.options.scales.x.max !== undefined && chart.options.scales.x.min !== undefined) {
+        const currentWindow = chart.options.scales.x.max - chart.options.scales.x.min;
+        if (currentWindow > 0 && currentWindow <= 60) {
+          windowSize = currentWindow;
+        }
       }
+    }
 
-      let xMax, xMin;
-      if (timeSeconds <= 10) { 
-          xMax = 10; xMin = 0; 
-      } else { 
-          xMax = Math.ceil(timeSeconds / 10) * 10; 
-          xMin = Math.max(0, xMax - 60); // Ventana de 60 segundos
-      }
+    const paddingRight = windowSize * 0.025;
 
-      chart.options.scales.x.max = xMax;
-      chart.options.scales.x.min = xMin;
-      
-      chart.update("none"); 
+    let xMax, xMin;
+    if (timeSeconds <= windowSize) {
+      xMax = windowSize + paddingRight;
+      xMin = 0;
+    } else {
+      xMax = timeSeconds + paddingRight;
+      xMin = timeSeconds - windowSize;
+    }
+
+    if (chart.options.plugins && chart.options.plugins.zoom) {
+      chart.options.plugins.zoom.limits.x.max = Math.max(60, xMax);
+    }
+
+    chart.options.scales.x.max = xMax;
+    chart.options.scales.x.min = xMin;
   });
+}
+
+// Bucle de renderizado desacoplado
+let isRenderLoopRunning = false;
+let lastFpsTime = 0;
+let frames = 0;
+let fpsEl = null;
+
+function renderChartsLoop(timestamp) {
+  if (isHistoryMode) {
+    // Restablecer estado del bucle
+    isRenderLoopRunning = false;
+    return;
+  }
+
+  if (!fpsEl) fpsEl = document.getElementById("fps-counter");
+  if (fpsEl && timestamp) {
+    frames++;
+    if (timestamp - lastFpsTime >= 1000) {
+      fpsEl.innerText = `FPS: ${frames}`;
+      frames = 0;
+      lastFpsTime = timestamp;
+    }
+  }
+
+  charts.forEach(chart => {
+    if (chart) chart.update("none");
+  });
+
+  if (isRenderLoopRunning) {
+    requestAnimationFrame(renderChartsLoop);
+  }
+}
+
+function startRenderLoop() {
+  if (!isRenderLoopRunning) {
+    isRenderLoopRunning = true;
+    lastFpsTime = performance.now();
+    frames = 0;
+    requestAnimationFrame(renderChartsLoop);
+  }
+}
+
+function stopRenderLoop() {
+  isRenderLoopRunning = false;
 }
 
 /**
@@ -215,6 +381,14 @@ function resetZoom(chartInstance) {
  */
 function clearChartData() {
   telemetrySeries.length = 0;
+
+  // Reiniciar el temporizador para que las gráficas empiecen en 0
+  if (typeof isRecording !== 'undefined' && !isRecording &&
+    typeof isHistoryMode !== 'undefined' && !isHistoryMode) {
+    if (typeof startTime !== 'undefined') {
+      startTime = performance.now();
+    }
+  }
 
   charts.forEach(chart => {
     if (!chart) return;
@@ -234,6 +408,8 @@ function clearChartData() {
   // Reset del radar de Gs
   trail.length = 0;
   draw(0, 0);
+
+  if (typeof resetUiIndicators === 'function') resetUiIndicators();
 }
 
 /**
@@ -255,34 +431,28 @@ function buildMetricControls(containerId, selectedMetrics) {
   Object.keys(categorias).forEach(catKey => {
     const groupDiv = document.createElement("div");
     groupDiv.className = "metric-group";
-    
+
     const catMetrics = METRICS.filter(m => m.cat === catKey);
-    
+
     catMetrics.forEach(metric => {
       const btn = document.createElement("button");
       btn.innerText = metric.label;
       btn.className = "metric-btn";
-      
+
       const metricColor = COLORS[metric.key] || "#444";
       btn.style.setProperty('--btn-color', metricColor);
 
       if (selectedMetrics.has(metric.key)) {
         btn.classList.add("active");
-        btn.style.backgroundColor = metricColor;
-        btn.style.borderColor = metricColor;
       }
 
       btn.onclick = () => {
         if (selectedMetrics.has(metric.key)) {
           selectedMetrics.delete(metric.key);
           btn.classList.remove("active");
-          btn.style.backgroundColor = "";
-          btn.style.borderColor = "";
         } else {
           selectedMetrics.add(metric.key);
           btn.classList.add("active");
-          btn.style.backgroundColor = metricColor;
-          btn.style.borderColor = metricColor;
         }
         refreshCharts();
       };
@@ -290,5 +460,17 @@ function buildMetricControls(containerId, selectedMetrics) {
     });
 
     if (catMetrics.length > 0) container.appendChild(groupDiv);
+  });
+}
+
+function setZoomEnabled(enabled) {
+  charts.forEach(c => {
+    if (c.options.plugins && c.options.plugins.zoom) {
+      c.options.plugins.zoom.zoom.wheel.enabled = enabled;
+      c.options.plugins.zoom.zoom.pinch.enabled = enabled;
+      c.options.plugins.zoom.pan.enabled = enabled;
+
+      c.update('none');
+    }
   });
 }

@@ -1,0 +1,3 @@
+@echo off
+echo Iniciando MATI en modo desarrollador...
+venv\Scripts\python.exe -m watchdog.watchmedo auto-restart --patterns=".py;.html;.js;.css" --recursive -- venv\Scripts\python.exe main.py
