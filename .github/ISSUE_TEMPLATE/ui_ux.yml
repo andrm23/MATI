@@ -1,0 +1,69 @@
+name: "🎨 Mejora Visual / Diseño (UI/UX)"
+description: "Ajustes de diseño, estilos, modo claro/oscuro, gráficas o distribución de ventanas."
+title: "[UI/UX] "
+labels: ["ui/ux"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ajustes de diseño, estilos, modo claro/oscuro o legibilidad en vistas y componentes existentes de MATI.
+
+  - type: dropdown
+    id: componente
+    attributes:
+      label: "¿Qué vista o componente se quiere mejorar?"
+      options:
+        - Dashboard / Telemetría en vivo
+        - Pestaña de Gráficas
+        - Barra superior / Menú de controles
+        - Modales (Historial, Exportar CSV, Info, etc.)
+        - Indicadores visuales (volante, pedales, fuerzas G, RPM)
+        - Logos / Iconografía / Assets
+        - General / Toda la interfaz
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: "Tipo de ajuste visual"
+      options:
+        - Diseño / Distribución y espaciados
+        - Adaptación a tamaños de ventana / resoluciones
+        - Colores / Modo claro y oscuro
+        - Tipografía / Legibilidad
+        - Gráficas / Visualización de datos
+        - Animaciones / Interacción
+        - Otro
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contexto
+    attributes:
+      label: "¿En qué temas o condiciones aplica? (Opcional)"
+      options:
+        - label: "Modo oscuro"
+          required: false
+        - label: "Modo claro"
+          required: false
+        - label: "Ventana pequeña / laptop"
+          required: false
+        - label: "Monitor grande / pantalla completa"
+          required: false
+
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: "¿Qué mejora visual propones?"
+      placeholder: "Ej. Mejorar el contraste de los ejes y etiquetas de las gráficas en el modo claro."
+    validations:
+      required: true
+
+  - type: textarea
+    id: referencias
+    attributes:
+      label: "Capturas de pantalla, bocetos o referencias (Opcional)"
+      description: "Arrastra aquí capturas del estado actual o referencias visuales si tienes."
+    validations:
+      required: false
