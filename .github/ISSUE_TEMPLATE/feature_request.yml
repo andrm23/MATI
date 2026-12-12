@@ -1,0 +1,62 @@
+name: "🚀 Nueva Función / Mejora"
+description: "Proponer una nueva gráfica, módulo, cálculo o herramienta para MATI."
+title: "[FEATURE] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propón una nueva funcionalidad, módulo, cálculo o mejora para el Dashboard de MATI.
+
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: "¿Dónde aplicaría esta propuesta?"
+      options:
+        - Nueva vista o módulo
+        - Dashboard / Telemetría en vivo
+        - Gráficas y análisis de datos
+        - Procesamiento / Cálculos de telemetría
+        - Comunicación ESP32 / Protocolo WebSocket / Simulador
+        - Historial / Base de datos / CSV
+        - Backend / Core (Python)
+        - CI/CD / Compilación y Releases
+        - General / Toda la aplicación
+    validations:
+      required: true
+
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: "¿Qué te gustaría agregar o mejorar?"
+      placeholder: "Describe la idea o comportamiento esperado de forma clara."
+    validations:
+      required: true
+
+  - type: textarea
+    id: beneficio
+    attributes:
+      label: "¿Por qué es útil?"
+      description: "Explica brevemente cómo ayuda al equipo UAMOTORS a analizar telemetría o trabajar mejor."
+      placeholder: "Ej. Mover los cálculos físicos a MATI reduce la carga del ESP32 y facilita calibrar constantes."
+    validations:
+      required: true
+
+  - type: textarea
+    id: criterios
+    attributes:
+      label: "Checklist / Qué debería incluir (Opcional)"
+      description: "Si ya tienes claro el alcance, puedes listarlo aquí."
+      placeholder: |
+        - [ ] Punto 1
+        - [ ] Punto 2
+    validations:
+      required: false
+
+  - type: textarea
+    id: referencias
+    attributes:
+      label: "Referencias, fórmulas matemáticas o bocetos (Opcional)"
+      description: "Puedes pegar enlaces, fórmulas, ejemplos de otros dashboards de motorsport o arrastrar imágenes."
+    validations:
+      required: false

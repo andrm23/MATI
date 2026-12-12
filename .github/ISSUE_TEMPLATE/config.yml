@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "📦 Releases de MATI"
+    url: https://github.com/UAMOTORS/MATI-Releases/releases
+    about: Revisa la última versión publicada antes de reportar un error o solicitar un cambio.
+  - name: "📖 Guía de Contribución"
+    url: https://github.com/andrm23/MATI/blob/main/CONTRIBUTING.md
+    about: Consulta cómo levantar MATI en local, la estructura del proyecto y el flujo de trabajo.

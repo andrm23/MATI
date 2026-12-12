@@ -1,0 +1,56 @@
+name: "🔧 Actualización / Mantenimiento"
+description: "Actualizar dependencias, workflows de CI, refactorización, assets o mantenimiento técnico."
+title: "[CHORE] "
+labels: ["chore"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tareas de mantenimiento técnico, actualización de dependencias, workflows de compilación, limpieza o assets.
+
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: "Tipo de actualización"
+      options:
+        - Dependencias (requirements.txt / librerías frontend)
+        - Workflows / GitHub Actions / Compilación (PyInstaller)
+        - Refactor / Limpieza de código
+        - Assets / Logos / Iconos
+        - Configuración del repositorio / Estándares
+        - Versionado / Releases
+        - Otro
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: "¿A qué área del repositorio aplica?"
+      options:
+        - Backend / Core (Python)
+        - Frontend (HTML / CSS / JS)
+        - ESP32 / Simulador
+        - CI/CD (.github/workflows)
+        - Configuración del repositorio
+        - General / Varias áreas
+        - Otro
+    validations:
+      required: true
+
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: "¿Qué se necesita actualizar o mantener?"
+      description: "Describe qué dependencia, workflow, recurso o configuración debe cambiar. Si elegiste 'Otro', indícalo aquí."
+      placeholder: "Ej. Actualizar build_mati.yml para instalar dependencias desde requirements.txt."
+    validations:
+      required: true
+
+  - type: textarea
+    id: contexto
+    attributes:
+      label: "Motivo, enlaces o archivos de referencia (Opcional)"
+      description: "Si aplica, agrega contexto extra o arrastra aquí archivos de apoyo."
+    validations:
+      required: false

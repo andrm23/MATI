@@ -1,0 +1,35 @@
+name: "📝 Documentación"
+description: "Crear o actualizar el README, guías internas, arquitectura o documentación de MATI."
+title: "[DOCS] "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cambios o actualizaciones en el README, guías técnicas o documentación del repositorio.
+
+  - type: input
+    id: documento
+    attributes:
+      label: "¿Qué documento o guía aplica?"
+      placeholder: "Ej. README.md, CONTRIBUTING.md, protocolo WebSocket/ESP32, guía de compilación"
+    validations:
+      required: true
+
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: "¿Qué falta o necesita actualizarse?"
+      placeholder: "Describe brevemente qué información está desactualizada o hace falta documentar."
+    validations:
+      required: true
+
+  - type: textarea
+    id: puntos
+    attributes:
+      label: "Puntos a cubrir (Opcional)"
+      placeholder: |
+        - [ ] Punto 1
+        - [ ] Punto 2
+    validations:
+      required: false

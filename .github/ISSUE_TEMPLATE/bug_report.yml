@@ -1,0 +1,121 @@
+name: "🐛 Reporte de Error / Bug"
+description: "Algo no funciona, falla al conectar o se ve roto en MATI."
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reporta cualquier error funcional, de comunicación o visual en MATI.
+
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: "¿En qué módulo o sección ocurrió?"
+      options:
+        - Dashboard / Telemetría en vivo (Live)
+        - Pestaña de Gráficas
+        - Modo Historial / Base de datos local
+        - Carga o exportación de archivos CSV
+        - Conexión WebSocket / ESP32 / Simulador
+        - Modo Demo
+        - Auto-actualizador / Sistema de logs
+        - Interfaz general / Barra superior / Modales
+        - Compilación / Instalador (.exe / .app)
+        - Otro
+    validations:
+      required: true
+
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: "¿Qué está fallando?"
+      description: "Describe brevemente qué ocurrió al usar la aplicación."
+      placeholder: "Ej. Al cambiar de modo Historial a modo Live, las gráficas dejan de actualizarse."
+    validations:
+      required: true
+
+  - type: textarea
+    id: esperado
+    attributes:
+      label: "Comportamiento esperado"
+      description: "Indica qué debería haber pasado."
+      placeholder: "Ej. Las gráficas deberían reiniciarse y comenzar a graficar los datos en tiempo real."
+    validations:
+      required: true
+
+  - type: textarea
+    id: pasos
+    attributes:
+      label: "¿Cómo podemos reproducirlo? (Opcional)"
+      placeholder: |
+        1. Abrir MATI y entrar a...
+        2. Conectar el simulador / cargar un CSV...
+        3. Observar el error en pantalla o consola...
+    validations:
+      required: false
+
+  - type: dropdown
+    id: modo_ejecucion
+    attributes:
+      label: "¿Cómo estás ejecutando MATI?"
+      options:
+        - Ejecutable instalado (Release .exe / .app)
+        - Desarrollo local (run_dev / python main.py)
+        - Otro
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: "Versión de MATI o rama"
+      description: "Indica la versión del ejecutable o la rama en la que estás trabajando."
+      placeholder: "Ej. v1.6.7, v1.7.0 o rama main"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: "Sistema Operativo"
+      options:
+        - Windows
+        - macOS
+        - Sucedió en varios
+    validations:
+      required: true
+
+  - type: input
+    id: entorno_otro
+    attributes:
+      label: "Detalles adicionales del entorno (Opcional)"
+      description: "Complétalo si elegiste 'Otro' o si la versión de Python / navegador es relevante."
+      placeholder: "Ej. Python 3.10 en Windows 11"
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Logs o salida de consola (Opcional)"
+      description: "Pega aquí el traceback o los registros de consola si hubo algún error o crash."
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: capturas
+    attributes:
+      label: "Capturas de pantalla o video (Opcional)"
+      description: "Puedes arrastrar y soltar imágenes o videos cortos aquí."
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: verificacion
+    attributes:
+      label: "Verificación rápida"
+      options:
+        - label: "Revisé brevemente los issues abiertos para evitar duplicados."
+          required: true
