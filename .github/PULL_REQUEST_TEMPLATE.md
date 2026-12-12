@@ -1,28 +1,25 @@
 ## Descripción
 
-Explica brevemente qué hace este Pull Request y qué problema resuelve en la aplicación de telemetría.
-_(Si soluciona un Issue abierto, incluye `Closes #numero_de_issue` para que se cierre automáticamente)_.
+<!-- Describe brevemente los cambios realizados en este PR y qué problema resuelven en MATI -->
+<!-- Si resuelve un issue, agrega: Closes #numero -->
 
 ## Tipo de cambio
 
-Por favor, marca con una `x` las opciones que aplican para este PR:
+- [ ] 🐛 Bugfix (Corrección de error)
+- [ ] 🚀 Feature (Nueva gráfica, módulo o funcionalidad)
+- [ ] 🔧 Chore (Actualización de dependencias, workflows, assets, versiones o config)
+- [ ] 🎨 UI/UX (Mejora visual, estilos, tema claro/oscuro o layout)
+- [ ] ♻️ Refactor (Reestructuración de código sin cambiar funcionalidad)
+- [ ] 📝 Docs (Documentación, README o guías)
 
-- [ ] 🐛 Bugfix (Cambio que soluciona un error)
-- [ ] 🚀 Feature (Cambio que agrega una nueva gráfica, módulo o funcionalidad)
-- [ ] ♻️ Refactor (Reestructuración de código en el núcleo o interfaz gráfica)
-- [ ] 📝 Docs (Actualización de documentación como el README o CONTRIBUTING)
-- [ ] 🔧 Chore (Actualización de dependencias en requirements.txt, configuraciones, etc.)
-- [ ] Otro(s):
+## Lista de Verificación
 
-## Lista de Verificación (Checklist)
+- [ ] Probé los cambios localmente (`run_dev.sh`, `run_dev.bat` o `python main.py`) y la aplicación arranca sin errores ni excepciones no controladas.
+- [ ] Si modifiqué el frontend, revisé que el diseño se vea bien en distintos tamaños de ventana y en modo claro/oscuro (si aplica).
+- [ ] Si modifiqué telemetría, gráficas o datos, probé los modos afectados (Live / Simulador WebSocket, Demo, Historial o CSV).
+- [ ] El código está limpio (sin `print()` ni `console.log()` olvidados, siguiendo PEP 8 en Python y Prettier en Frontend).
 
-Antes de pedir una revisión, por favor revisa que cumples con lo siguiente:
+<!-- ## Capturas de pantalla o Logs (Opcional)-->
 
-- [ ] He revisado mi propio código (evitando `print()` o `console.log()` olvidados de depuración).
-- [ ] He probado mis cambios localmente (`main.py` o ejecutables) y la aplicación arranca y funciona sin excepciones no controladas.
-- [ ] Si agregué elementos a la UI, verifiqué que el diseño se acomoda bien a una resolución de computadora de escritorio.
-- [ ] Mi código sigue el formato estándar del proyecto (ej. recomendaciones PEP 8 para Python o Prettier para el Frontend).
-
-## Capturas de pantalla o Logs (Recomendado)
-
-_Si tu cambio afecta la interfaz visual del Dashboard, arrastra y suelta aquí capturas de pantalla del "Antes" y el "Después" para que el equipo lo revise más rápido. Si es un cambio en el backend, puedes mostrar las salidas de la consola._
+<!-- Si hay cambios visuales, agrega capturas que muestren tus cambios. Si son cambios de backend/comunicación, puedes pegar logs relevantes.
+Sí agregas capturas descomenta el titulo de arriba.-->
