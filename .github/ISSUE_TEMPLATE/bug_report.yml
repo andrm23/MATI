@@ -62,7 +62,6 @@ body:
       options:
         - Ejecutable instalado (Release .exe / .app)
         - Desarrollo local (run_dev / python main.py)
-        - Frontend directo en navegador
         - Otro
     validations:
       required: true
@@ -83,9 +82,7 @@ body:
       options:
         - Windows
         - macOS
-        - Linux
         - Sucedió en varios
-        - Otro
     validations:
       required: true
 
