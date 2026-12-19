@@ -1,0 +1,147 @@
+name: PR Checks (CI)
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - edited
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: Título de PR (Conventional Commits)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar formato del título
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            hotfix
+            refactor
+            chore
+            docs
+            style
+            perf
+            test
+            ci
+          requireScope: false
+
+  python-lint:
+    name: Lint Python (Ruff)
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ejecutar Ruff (sintaxis y errores críticos)
+        uses: astral-sh/ruff-action@v3
+        with:
+          args: "check --select E9,F63,F7,F82 main.py core/"
+
+  pr-hygiene:
+    name: Higiene de archivos y tamaño
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verificar archivos pesados, basura y alcance del PR
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          python3 - << 'EOF'
+          import os
+          import subprocess
+          import sys
+
+          MAX_SIZE_KB = 500
+          ALLOWED_LARGE_EXTS = {".ttf", ".otf", ".icns", ".ico"}
+          FORBIDDEN_EXTS = {".db", ".sqlite", ".sqlite3"}
+          FORBIDDEN_NAMES = {
+              "__innit__.py",
+              ".DS_Store",
+              "Thumbs.db",
+              ".env",
+              "package-lock.json",
+          }
+          SCOPE_WARN_FILES = 20
+
+          base_ref = os.environ["BASE_REF"]
+          raw = subprocess.check_output(
+              ["git", "diff", "--name-only", "-z", "--diff-filter=AM", f"origin/{base_ref}...HEAD"]
+          )
+          changed_files = [f.decode("utf-8") for f in raw.split(b"\x00") if f]
+
+          all_raw = subprocess.check_output(
+              ["git", "diff", "--name-only", "-z", f"origin/{base_ref}...HEAD"]
+          )
+          total_files = len([f for f in all_raw.split(b"\x00") if f])
+
+          errors = []
+
+          for path in changed_files:
+              if not os.path.isfile(path):
+                  continue
+
+              name = os.path.basename(path)
+              _, ext = os.path.splitext(name)
+              ext_lower = ext.lower()
+
+              if name in FORBIDDEN_NAMES or ext_lower in FORBIDDEN_EXTS:
+                  errors.append(f"Archivo prohibido en el repositorio: `{path}`")
+
+              size_kb = os.path.getsize(path) / 1024
+              if size_kb > MAX_SIZE_KB and ext_lower not in ALLOWED_LARGE_EXTS:
+                  errors.append(
+                      f"Archivo demasiado pesado ({size_kb:.0f} KB > {MAX_SIZE_KB} KB): `{path}` — "
+                      "optimízalo (SVG/WebP o PNG comprimido) antes de subirlo."
+                  )
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as s:
+                  s.write("### Resumen de higiene del PR\n")
+                  s.write(f"- Archivos tocados en el PR: **{total_files}**\n")
+                  if total_files > SCOPE_WARN_FILES:
+                      s.write(
+                          f"- **[WARN] Alcance amplio:** este PR modifica {total_files} archivos "
+                          f"(umbral sugerido: {SCOPE_WARN_FILES}). Si mezcla temas distintos, considera dividirlo.\n"
+                      )
+                  if errors:
+                      s.write("\n### Errores encontrados\n")
+                      for err in errors:
+                          s.write(f"- **[ERROR]** {err}\n")
+                  else:
+                      s.write("- **[OK]** Sin archivos prohibidos ni binarios pesados.\n")
+
+          if total_files > SCOPE_WARN_FILES:
+              print(
+                  f"::warning::Este PR modifica {total_files} archivos "
+                  f"(umbral sugerido: {SCOPE_WARN_FILES}). Si mezcla temas distintos, considera dividirlo."
+              )
+
+          if errors:
+              print("[ERROR] Fallaron las validaciones de higiene del PR:")
+              for err in errors:
+                  print(f"::error::{err}")
+              sys.exit(1)
+
+          print(f"[OK] Higiene verificada ({len(changed_files)} archivos nuevos/modificados revisados).")
+          EOF
