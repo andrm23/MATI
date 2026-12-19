@@ -23,6 +23,13 @@ jobs:
       - name: Install dependencies
         run: pip install pyinstaller pywebview
 
+      - name: Inyectar versión desde el tag de Git
+        if: github.ref_type == 'tag'
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          python -c "import os; v = os.environ['TAG_NAME'].lstrip('v').strip(); open('core/version.txt', 'w', encoding='utf-8').write(v + '\n'); print(f'[OK] Version inyectada en core/version.txt: {v}')"
+
       - name: Inyectar URL secreta de Discord
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
